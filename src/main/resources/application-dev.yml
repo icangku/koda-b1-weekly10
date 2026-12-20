@@ -1,0 +1,18 @@
+spring:
+  jpa:
+    show-sql: true
+  flyway:
+    locations:
+      - classpath:db/migration
+      - classpath:db/dev-migration
+
+logging:
+  level:
+    root: INFO
+    koda.helpdesk: DEBUG
+    org.hibernate.SQL: DEBUG
+
+management:
+  endpoint:
+    health:
+      show-details: always

@@ -1,0 +1,35 @@
+@host = http://localhost:8080
+
+### 1. Health & Metrics
+GET {{host}}/actuator/health
+
+### 2. List Categories
+GET {{host}}/api/categories
+
+### 3. Create Category
+POST {{host}}/api/categories
+Content-Type: application/json
+
+{
+  "name": "Security Incident",
+  "description": "Phishing, suspicious login, and malware reports"
+}
+
+### 4. Create Ticket
+POST {{host}}/api/tickets
+Content-Type: application/json
+
+{
+  "title": "Email kantor tidak bisa sinkronisasi",
+  "description": "Muncul pesan authentication failed sejak pagi ini di perangkat laptop",
+  "reporterName": "Rina Wijaya",
+  "reporterEmail": "rina@example.com",
+  "categoryId": 1,
+  "priority": "HIGH"
+}
+
+### 5. Search, Filter, Sort & Paginate Tickets
+GET {{host}}/api/tickets?priority=HIGH&status=OPEN&sortBy=createdAt&sortDir=desc&page=1&size=10
+
+### 6. Export Filtered Tickets to CSV
+GET {{host}}/api/tickets/export?status=OPEN

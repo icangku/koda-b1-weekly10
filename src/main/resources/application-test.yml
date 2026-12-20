@@ -1,0 +1,13 @@
+spring:
+  flyway:
+    locations:
+      - classpath:db/migration
+
+app:
+  storage:
+    upload-dir: ./target/test-uploads
+
+logging:
+  level:
+    root: WARN
+    koda.helpdesk: INFO
