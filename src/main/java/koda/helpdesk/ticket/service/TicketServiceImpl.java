@@ -6,6 +6,7 @@ import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -49,6 +50,9 @@ import lombok.RequiredArgsConstructor;
 public class TicketServiceImpl implements TicketService {
 
   private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("yyyyMMdd");
+  private static final Set<String> ALLOWED_SORT_FIELDS = Set.of(
+      "createdAt", "updatedAt", "title", "ticketNumber", "priority", "status", "ticketType",
+      "assignedAt", "startedAt", "resolvedAt", "closedAt");
 
   private final TicketRepository ticketRepository;
   private final CategoryRepository categoryRepository;
@@ -154,19 +158,33 @@ public class TicketServiceImpl implements TicketService {
 
   @Override
   @Transactional(readOnly = true)
-  public TicketResponse getById(Long id) {
-    return TicketResponse.from(findTicket(id));
+  public TicketResponse getById(Long id, String currentUsername) {
+    User viewer = findActiveUser(currentUsername);
+    Ticket ticket = findTicket(id);
+    verifyTicketReadAccess(ticket, viewer);
+    return TicketResponse.from(ticket);
   }
 
   @Override
   @Transactional
-  public TicketResponse update(Long id, UpdateTicketRequest request) {
+  public TicketResponse update(Long id, UpdateTicketRequest request, String currentUsername) {
+    User actor = findActiveUser(currentUsername);
     Ticket ticket = findTicket(id);
+    verifyTicketModifyAccess(ticket, actor);
+
+    if (ticket.getStatus() == TicketStatus.CLOSED || ticket.getStatus() == TicketStatus.CANCELLED) {
+      throw new BusinessRuleException("TICKET_NOT_EDITABLE",
+          "Closed or cancelled ticket cannot be modified");
+    }
+
     Category category = categoryRepository.findById(request.categoryId())
         .orElseThrow(() -> new ResourceNotFoundException("Category not found with id: " + request.categoryId()));
 
-    if (ticket.getStatus() == TicketStatus.CLOSED) {
-      throw new BusinessRuleException("TICKET_ALREADY_CLOSED", "Closed ticket cannot be modified unless reopened");
+    if (!Boolean.TRUE.equals(category.getIsActive())) {
+      throw new BusinessRuleException("INACTIVE_CATEGORY", "Cannot assign ticket to an inactive category");
+    }
+    if (!Boolean.TRUE.equals(category.getSupportTeam().getIsActive())) {
+      throw new BusinessRuleException("INACTIVE_SUPPORT_TEAM", "Support team for this category is inactive");
     }
 
     ticket.setTitle(request.title().trim());
@@ -175,13 +193,23 @@ public class TicketServiceImpl implements TicketService {
     ticket.setSupportTeam(category.getSupportTeam());
     ticket.setPriority(request.priority());
 
-    return TicketResponse.from(ticketRepository.saveAndFlush(ticket));
+    Ticket saved = ticketRepository.saveAndFlush(ticket);
+    recordHistory(saved, actor, "UPDATED", null,
+        Map.of("categoryId", category.getId(), "priority", saved.getPriority().name()),
+        "Ticket details updated");
+    return TicketResponse.from(saved);
   }
 
   @Override
   @Transactional
-  public void delete(Long id) {
+  public void delete(Long id, String currentUsername) {
+    User actor = findActiveUser(currentUsername);
     Ticket ticket = findTicket(id);
+    boolean isAdmin = hasRole(actor, "ADMIN");
+    boolean isRequester = ticket.getRequester().getId().equals(actor.getId());
+    if (!isAdmin && !(isRequester && ticket.getStatus() == TicketStatus.OPEN)) {
+      throw new AccessDeniedException("You do not have permission to delete this ticket");
+    }
     ticketRepository.delete(ticket);
   }
 
@@ -423,6 +451,26 @@ public class TicketServiceImpl implements TicketService {
     }
   }
 
+  private void verifyTicketReadAccess(Ticket ticket, User user) {
+    boolean isAdmin = hasRole(user, "ADMIN");
+    boolean isRequester = ticket.getRequester().getId().equals(user.getId());
+    boolean isTeamMember = teamMemberRepository.existsBySupportTeamIdAndUserIdAndIsActiveTrue(
+        ticket.getSupportTeam().getId(), user.getId());
+    if (!isAdmin && !isRequester && !isTeamMember) {
+      throw new AccessDeniedException("You do not have permission to view this ticket");
+    }
+  }
+
+  private void verifyTicketModifyAccess(Ticket ticket, User actor) {
+    boolean isAdmin = hasRole(actor, "ADMIN");
+    boolean isRequester = ticket.getRequester().getId().equals(actor.getId());
+    boolean isTeamSupervisor = teamMemberRepository.existsBySupportTeamIdAndUserIdAndMemberRoleAndIsActiveTrue(
+        ticket.getSupportTeam().getId(), actor.getId(), TeamMemberRole.SUPERVISOR);
+    if (!isAdmin && !isRequester && !isTeamSupervisor) {
+      throw new AccessDeniedException("You do not have permission to modify this ticket");
+    }
+  }
+
   private void recordHistory(Ticket ticket, User actor, String action,
       Map<String, Object> oldValues, Map<String, Object> newValues, String description) {
     TicketHistory history = TicketHistory.builder()
@@ -445,6 +493,9 @@ public class TicketServiceImpl implements TicketService {
 
   private Sort resolveSort(TicketFilterCriteria criteria) {
     String sortBy = criteria != null && StringUtils.hasText(criteria.sortBy()) ? criteria.sortBy().trim() : "createdAt";
+    if (!ALLOWED_SORT_FIELDS.contains(sortBy)) {
+      throw new BusinessRuleException("INVALID_SORT_FIELD", "Unsupported sortBy field: " + sortBy);
+    }
     Sort.Direction direction = criteria != null && "asc".equalsIgnoreCase(criteria.sortDir())
         ? Sort.Direction.ASC
         : Sort.Direction.DESC;

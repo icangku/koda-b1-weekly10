@@ -79,22 +79,23 @@ public class TicketController {
 
   @GetMapping("/{id}")
   @Operation(summary = "Get ticket detail by ID")
-  public ResponseEntity<TicketResponse> getById(@PathVariable Long id) {
-    return ResponseEntity.ok(ticketService.getById(id));
+  public ResponseEntity<TicketResponse> getById(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+    return ResponseEntity.ok(ticketService.getById(id, jwt.getSubject()));
   }
 
   @PutMapping("/{id}")
   @Operation(summary = "Update an existing ticket")
   public ResponseEntity<TicketResponse> update(
       @PathVariable Long id,
-      @Valid @RequestBody UpdateTicketRequest request) {
-    return ResponseEntity.ok(ticketService.update(id, request));
+      @Valid @RequestBody UpdateTicketRequest request,
+      @AuthenticationPrincipal Jwt jwt) {
+    return ResponseEntity.ok(ticketService.update(id, request, jwt.getSubject()));
   }
 
   @DeleteMapping("/{id}")
   @Operation(summary = "Delete a ticket")
-  public ResponseEntity<Void> delete(@PathVariable Long id) {
-    ticketService.delete(id);
+  public ResponseEntity<Void> delete(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+    ticketService.delete(id, jwt.getSubject());
     return ResponseEntity.noContent().build();
   }
 

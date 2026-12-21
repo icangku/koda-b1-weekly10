@@ -34,13 +34,17 @@ public class AuthService {
 
   @Transactional
   public CurrentUserResponse register(RegisterRequest request) {
-    if (userRepository.existsByUsername(request.username())) {
+    String username = request.username().trim();
+    String email = request.email().trim().toLowerCase();
+    String employeeNumber = request.employeeNumber().trim();
+
+    if (userRepository.existsByUsername(username)) {
       throw new BusinessRuleException("DUPLICATE_USERNAME", "Username already exists");
     }
-    if (userRepository.existsByEmail(request.email().trim().toLowerCase())) {
-      throw new BusinessRuleException("DUPLICATE EMAIL", "Email already exists");
+    if (userRepository.existsByEmail(email)) {
+      throw new BusinessRuleException("DUPLICATE_EMAIL", "Email already exists");
     }
-    if (userRepository.existsByEmployeeNumber(request.employeeNumber().trim())) {
+    if (userRepository.existsByEmployeeNumber(employeeNumber)) {
       throw new BusinessRuleException("DUPLICATE_EMPLOYEE_NUMBER", "Employee number already exists");
     }
 
@@ -48,11 +52,11 @@ public class AuthService {
         .orElseThrow(() -> new ResourceNotFoundException("Default role REQUESTER not found"));
 
     User user = User.builder()
-        .username(request.username().trim())
-        .employeeNumber(request.employeeNumber().trim())
+        .username(username)
+        .employeeNumber(employeeNumber)
         .fullName(request.fullName().trim())
-        .email(request.email().trim().toLowerCase())
-        .phone(request.phone())
+        .email(email)
+        .phone(request.phone() != null ? request.phone().trim() : null)
         .passwordHash(passwordEncoder.encode(request.password()))
         .isActive(true)
         .build();
@@ -71,10 +75,11 @@ public class AuthService {
 
   @Transactional(readOnly = true)
   public AuthResponse login(LoginRequest request) {
+    String username = request.username().trim();
     authenticationManager.authenticate(
-        new UsernamePasswordAuthenticationToken(request.username().trim(), request));
+        new UsernamePasswordAuthenticationToken(username, request.password()));
 
-    User user = userRepository.findByUsername(request.username().trim())
+    User user = userRepository.findByUsername(username)
         .orElseThrow(() -> new ResourceNotFoundException("User not found"));
     List<String> roles = user.getUserRoles().stream()
         .map(ur -> ur.getRole().getCode())

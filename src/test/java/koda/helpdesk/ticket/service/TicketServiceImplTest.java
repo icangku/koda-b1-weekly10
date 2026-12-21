@@ -115,4 +115,30 @@ class TicketServiceImplTest {
     assertThatThrownBy(() -> ticketService.resolve(50L, req, "agent1"))
         .isInstanceOf(BusinessRuleException.class);
   }
+
+  @Test
+  void getById_shouldThrowAccessDeniedForUnrelatedUser() {
+    User stranger = User.builder().id(99L).username("stranger").isActive(true).build();
+    Ticket ticket = Ticket.builder()
+        .id(50L).requester(requester).supportTeam(itTeam).status(TicketStatus.OPEN).build();
+
+    when(userRepository.findByUsername("stranger")).thenReturn(Optional.of(stranger));
+    when(ticketRepository.findById(50L)).thenReturn(Optional.of(ticket));
+    when(teamMemberRepository.existsBySupportTeamIdAndUserIdAndIsActiveTrue(10L, 99L)).thenReturn(false);
+
+    assertThatThrownBy(() -> ticketService.getById(50L, "stranger"))
+        .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
+  }
+
+  @Test
+  void search_shouldThrowWhenSortByIsInvalid() {
+    when(userRepository.findByUsername("budi")).thenReturn(Optional.of(requester));
+    when(teamMemberRepository.findByUserIdAndIsActiveTrue(1L)).thenReturn(java.util.List.of());
+
+    var criteria = new koda.helpdesk.ticket.dto.TicketFilterCriteria(
+        null, null, null, null, null, null, null, null, null, "invalidField", "desc");
+
+    assertThatThrownBy(() -> ticketService.search(criteria, 1, 10, "budi"))
+        .isInstanceOf(BusinessRuleException.class);
+  }
 }

@@ -6,6 +6,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import koda.helpdesk.exception.BusinessRuleException;
 import koda.helpdesk.exception.ResourceNotFoundException;
 import koda.helpdesk.team.repository.SupportTeamMemberRepository;
 import koda.helpdesk.ticket.dto.TicketHistoryResponse;
@@ -29,6 +30,9 @@ public class TicketHistoryService {
   public List<TicketHistoryResponse> getHistories(Long ticketId, String currentUsername) {
     User viewer = userRepository.findByUsername(currentUsername)
         .orElseThrow(() -> new ResourceNotFoundException("User not found: " + currentUsername));
+    if (!Boolean.TRUE.equals(viewer.getIsActive())) {
+      throw new BusinessRuleException("INACTIVE_USER", "User account is inactive");
+    }
     Ticket ticket = ticketRepository.findById(ticketId)
         .orElseThrow(() -> new ResourceNotFoundException("Ticket not found with id: " + ticketId));
 

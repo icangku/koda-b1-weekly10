@@ -4,6 +4,7 @@ import java.net.URI;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -30,6 +31,7 @@ public class CategoryController {
   private final CategoryService categoryService;
 
   @PostMapping
+  @PreAuthorize("hasRole('ADMIN')")
   @Operation(summary = "Create a new category")
   public ResponseEntity<CategoryResponse> create(@Valid @RequestBody SaveCategoryRequest request) {
     CategoryResponse created = categoryService.create(request);
@@ -54,6 +56,7 @@ public class CategoryController {
   }
 
   @PutMapping("/{id}")
+  @PreAuthorize("hasRole('ADMIN')")
   @Operation(summary = "Update an existing category")
   public ResponseEntity<CategoryResponse> update(
       @PathVariable Long id,
@@ -62,6 +65,7 @@ public class CategoryController {
   }
 
   @DeleteMapping("/{id}")
+  @PreAuthorize("hasRole('ADMIN')")
   @Operation(summary = "Delete a category")
   public ResponseEntity<Void> delete(@PathVariable Long id) {
     categoryService.delete(id);

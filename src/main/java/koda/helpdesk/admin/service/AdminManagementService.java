@@ -79,8 +79,13 @@ public class AdminManagementService {
 
   @Transactional
   public SupportTeamResponse createTeam(SupportTeamRequest request) {
+    String code = request.code().trim().toUpperCase();
+    if (supportTeamRepository.existsByCode(code)) {
+      throw new BusinessRuleException("DUPLICATE_TEAM_CODE", "Support team code already exists: " + code);
+    }
+
     SupportTeam team = SupportTeam.builder()
-        .code(request.code().trim().toUpperCase())
+        .code(code)
         .name(request.name().trim())
         .description(request.description())
         .isActive(true)
@@ -107,9 +112,18 @@ public class AdminManagementService {
       throw new BusinessRuleException("INACTIVE_USER", "Cannot add an inactive user to a support team");
     }
 
-    boolean exists = teamMemberRepository.existsBySupportTeamIdAndUserIdAndIsActiveTrue(teamId, user.getId());
-    if (exists) {
-      throw new BusinessRuleException("DUPLICATE_MEMBER", "User is already an active member of this team");
+    SupportTeamMember existingMember = teamMemberRepository
+        .findBySupportTeamIdAndUserId(teamId, user.getId())
+        .orElse(null);
+
+    if (existingMember != null) {
+      if (Boolean.TRUE.equals(existingMember.getIsActive())) {
+        throw new BusinessRuleException("DUPLICATE_MEMBER", "User is already an active member of this team");
+      }
+      existingMember.setIsActive(true);
+      existingMember.setMemberRole(request.memberRole());
+      teamMemberRepository.save(existingMember);
+      return;
     }
 
     SupportTeamMember member = SupportTeamMember.builder()

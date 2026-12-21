@@ -20,11 +20,11 @@ public interface TicketService {
 
   TicketStatusSummaryResponse getStatusSummary(String currentUsername);
 
-  TicketResponse getById(Long id);
+  TicketResponse getById(Long id, String currentUsername);
 
-  TicketResponse update(Long id, UpdateTicketRequest request);
+  TicketResponse update(Long id, UpdateTicketRequest request, String currentUsername);
 
-  void delete(Long id);
+  void delete(Long id, String currentUsername);
 
   TicketResponse assign(Long ticketId, AssignTicketRequest request, String currentUsername);
 

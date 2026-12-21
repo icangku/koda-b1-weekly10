@@ -1,35 +1,69 @@
 @host = http://localhost:8080
+@token = replace-with-jwt-access-token
 
 ### 1. Health & Metrics
 GET {{host}}/actuator/health
 
-### 2. List Categories
-GET {{host}}/api/categories
-
-### 3. Create Category
-POST {{host}}/api/categories
+### 2. Register
+POST {{host}}/api/auth/register
 Content-Type: application/json
 
 {
-  "name": "Security Incident",
-  "description": "Phishing, suspicious login, and malware reports"
+  "username": "rina.wijaya",
+  "employeeNumber": "EMP-1001",
+  "fullName": "Rina Wijaya",
+  "email": "rina@example.com",
+  "phone": "081234567890",
+  "password": "Password123!"
 }
 
-### 4. Create Ticket
+### 3. Login
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "rina.wijaya",
+  "password": "Password123!"
+}
+
+### 4. Current User
+GET {{host}}/api/auth/me
+Authorization: Bearer {{token}}
+
+### 5. List Categories
+GET {{host}}/api/categories
+Authorization: Bearer {{token}}
+
+### 6. Create Category (Admin only)
+POST {{host}}/api/categories
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "supportTeamId": 1,
+  "code": "SEC-INCIDENT",
+  "name": "Security Incident",
+  "description": "Phishing, suspicious login, and malware reports",
+  "isActive": true
+}
+
+### 7. Create Ticket
 POST {{host}}/api/tickets
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
   "title": "Email kantor tidak bisa sinkronisasi",
   "description": "Muncul pesan authentication failed sejak pagi ini di perangkat laptop",
-  "reporterName": "Rina Wijaya",
-  "reporterEmail": "rina@example.com",
   "categoryId": 1,
+  "ticketType": "INCIDENT",
   "priority": "HIGH"
 }
 
-### 5. Search, Filter, Sort & Paginate Tickets
+### 8. Search, Filter, Sort & Paginate Tickets
 GET {{host}}/api/tickets?priority=HIGH&status=OPEN&sortBy=createdAt&sortDir=desc&page=1&size=10
+Authorization: Bearer {{token}}
 
-### 6. Export Filtered Tickets to CSV
+### 9. Export Filtered Tickets to CSV
 GET {{host}}/api/tickets/export?status=OPEN
+Authorization: Bearer {{token}}
