@@ -74,3 +74,6 @@ app:
 logging:
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [%X{correlationId:-NO-CID}] %logger{36} - %msg%n"
+scalar:
+  url: /v3/api-docs
+  path: /scalar

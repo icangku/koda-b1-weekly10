@@ -8,6 +8,7 @@ import org.slf4j.MDC;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
+import jakarta.persistence.OptimisticLockException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import koda.helpdesk.common.filter.CorrelationIdFilter;
@@ -71,6 +73,16 @@ public class GlobalExceptionHandler {
     log.error("Unhandled error on {} {}", request.getMethod(), request.getRequestURI(), ex);
     return build(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_SERVER_ERROR", "An unexpected internal error occurred",
         request, null);
+  }
+
+  @ExceptionHandler({
+      ObjectOptimisticLockingFailureException.class,
+      OptimisticLockException.class
+  })
+  public ResponseEntity<ErrorResponse> handleOptimisticLock(Exception ex, HttpServletRequest request) {
+    log.error("Unhandled error on {} {}", request.getMethod(), request.getRequestURI(), ex);
+    return build(HttpStatus.CONFLICT, "CONCURRENCY_CONFLICT", "Ticket has been modified by another user.", request,
+        null);
   }
 
   private ResponseEntity<ErrorResponse> build(

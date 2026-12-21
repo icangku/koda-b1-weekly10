@@ -21,8 +21,8 @@ public class TicketReportServiceImpl implements TicketReportService {
   private final TicketService ticketService;
 
   @Override
-  public void writeCsv(TicketFilterCriteria criteria, OutputStream outputStream) {
-    List<TicketResponse> tickets = ticketService.findFiltered(criteria);
+  public void writeCsv(TicketFilterCriteria criteria, OutputStream outputStream, String currentUsername) {
+    List<TicketResponse> tickets = ticketService.findFiltered(criteria, currentUsername);
 
     try (BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(outputStream, StandardCharsets.UTF_8))) {
       writer.write(

@@ -1,18 +1,16 @@
-// package koda.helpdesk.attachment.service;
+package koda.helpdesk.attachment.service;
 
-// import java.util.List;
+import java.util.List;
 
-// import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.multipart.MultipartFile;
 
-// import koda.helpdesk.attachment.dto.AttachmentResponse;
-// import koda.helpdesk.attachment.model.AttachmentDownload;
+import koda.helpdesk.attachment.dto.AttachmentResponse;
+import koda.helpdesk.attachment.model.AttachmentDownload;
 
-// public interface AttachmentService {
-// AttachmentResponse upload(Long ticketId, MultipartFile file);
+public interface AttachmentService {
+  AttachmentResponse upload(Long ticketId, Long commentId, MultipartFile file, String currentUsername);
 
-// List<AttachmentResponse> getByTicketId(Long ticketId);
+  List<AttachmentResponse> getByTicketId(Long ticketId, String currentUsername);
 
-// AttachmentDownload download(String attachmentId);
-
-// void delete(String attachmentId);
-// }
+  AttachmentDownload download(Long ticketId, Long attachmentId, String currentUsername);
+}
